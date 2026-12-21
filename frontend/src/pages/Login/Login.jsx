@@ -32,6 +32,31 @@ function Login() {
     return Object.keys(newErrors).length === 0;
   };
 
+  // Original login flow retained below for restoration after the review period:
+  // const handleLogin = async () => {
+  //   const isValid = validateForm();
+  //   if (!isValid) return;
+  //
+  //   try {
+  //     setLoading(true);
+  //     const normalizedEmail = email.trim().toLowerCase();
+  //     const userProfile = await login(normalizedEmail, password);
+  //
+  //     if (userProfile.is_superuser || userProfile.is_staff || userProfile.role === "admin") {
+  //       navigate("/admin/dashboard");
+  //     } else if (userProfile.role === "student") {
+  //       navigate("/student/dashboard");
+  //     } else if (userProfile.role === "owner") {
+  //       navigate("/owner/dashboard");
+  //     }
+  //   } catch (error) {
+  //     console.error(error);
+  //     setErrors({ api: error.response?.data?.error || "Invalid email or password" });
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
   const handleLogin = async () => {
     const isValid = validateForm();
     if (!isValid) return;
@@ -41,16 +66,27 @@ function Login() {
       const normalizedEmail = email.trim().toLowerCase();
       const userProfile = await login(normalizedEmail, password);
 
-      if (userProfile.is_superuser || userProfile.is_staff || userProfile.role === "admin") {
-        navigate("/admin/dashboard");
-      } else if (userProfile.role === "student") {
-        navigate("/student/dashboard");
-      } else if (userProfile.role === "owner") {
+      if (userProfile.role === "owner") {
         navigate("/owner/dashboard");
       }
     } catch (error) {
       console.error(error);
       setErrors({ api: error.response?.data?.error || "Invalid email or password" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDemoOwnerLogin = async () => {
+    try {
+      setLoading(true);
+      const userProfile = await login("owner@demo.local", "demo123");
+      if (userProfile.role === "owner") {
+        navigate("/owner/dashboard");
+      }
+    } catch (error) {
+      console.error(error);
+      setErrors({ api: "Demo owner login failed. Please try again." });
     } finally {
       setLoading(false);
     }
@@ -118,12 +154,25 @@ function Login() {
               )}
             </div>
 
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] font-semibold text-amber-800">
+              Temporary review mode: use owner@demo.local / demo123 to open the owner dashboard.
+            </div>
+
             <Button
               className="w-full bg-indigo-650 hover:bg-indigo-755 text-white rounded-xl text-xs font-bold py-3 mt-4 cursor-pointer"
               onClick={handleLogin}
               disabled={loading}
             >
               {loading ? "Logging in..." : "Login"}
+            </Button>
+
+            <Button
+              variant="outline"
+              className="w-full rounded-xl border border-indigo-200 bg-white text-indigo-700 text-xs font-bold py-3 cursor-pointer hover:bg-indigo-50"
+              onClick={handleDemoOwnerLogin}
+              disabled={loading}
+            >
+              Demo Owner Login
             </Button>
 
             <div className="text-center text-xs font-semibold text-slate-500 pt-2 border-t border-slate-50">

@@ -15,9 +15,12 @@ function AddProperty() {
     available_rooms: "",
     latitude: "",
     longitude: "",
+    amenities: [],
+    house_rules: "",
   });
 
   const [imageFile, setImageFile] = useState(null);
+  const [galleryFiles, setGalleryFiles] = useState([]);
   const [imagePreview, setImagePreview] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -53,11 +56,18 @@ function AddProperty() {
         if ((key === "latitude" || key === "longitude") && formData[key] === "") {
           return;
         }
+        if (key === "amenities") {
+          data.append("amenities", JSON.stringify(formData.amenities || []));
+          return;
+        }
         data.append(key, formData[key]);
       });
       if (imageFile) {
         data.append("image", imageFile);
       }
+      galleryFiles.forEach((file) => {
+        data.append("gallery_images", file);
+      });
 
       await addProperty(data);
       setSuccess("Property Added Successfully ✅");
@@ -108,6 +118,24 @@ function AddProperty() {
           loading={loading}
           buttonText="Add Property"
         />
+
+        <div className="mt-4">
+          <label className="block text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2 pl-1">
+            Additional Gallery Photos (Optional)
+          </label>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={(e) => setGalleryFiles(Array.from(e.target.files || []))}
+            className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-semibold text-foreground"
+          />
+          {galleryFiles.length > 0 && (
+            <p className="mt-1 text-xs text-indigo-600 font-semibold">
+              {galleryFiles.length} extra photo(s) selected
+            </p>
+          )}
+        </div>
 
         <div className="mt-4">
           <button

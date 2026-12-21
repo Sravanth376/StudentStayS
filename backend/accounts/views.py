@@ -37,6 +37,10 @@ class CurrentUserProfileAPIView(APIView):
             "phone": user.phone,
             "is_superuser": user.is_superuser,
             "is_staff": user.is_staff,
+            "is_email_verified": user.is_email_verified,
+            "is_id_verified": user.is_id_verified,
+            "verification_status": user.verification_status,
+            "verification_note": user.verification_note,
         })
 
 
@@ -48,6 +52,40 @@ class UserDetailedProfileAPIView(APIView):
         UserProfile.objects.get_or_create(user=request.user)
         serializer = UserDetailedProfileSerializer(request.user, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class RequestVerificationAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        user = request.user
+        note = request.data.get("verification_note", "").strip()
+        document = request.FILES.get("verification_document")
+
+        if not document and not note:
+            return Response(
+                {"error": "Provide a verification document or ID reference note."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if document:
+            user.verification_document = document
+        if note:
+            user.verification_note = note[:255]
+
+        user.verification_status = "PENDING"
+        user.is_id_verified = False
+        user.save()
+
+        return Response(
+            {
+                "message": "Verification request submitted for admin review.",
+                "verification_status": user.verification_status,
+                "is_id_verified": user.is_id_verified,
+            },
+            status=status.HTTP_200_OK,
+        )
 
     def put(self, request):
         UserProfile.objects.get_or_create(user=request.user)
@@ -121,3 +159,37 @@ class UploadAvatarAPIView(APIView):
         
         serializer = UserDetailedProfileSerializer(request.user, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class RequestVerificationAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        user = request.user
+        note = request.data.get("verification_note", "").strip()
+        document = request.FILES.get("verification_document")
+
+        if not document and not note:
+            return Response(
+                {"error": "Provide a verification document or ID reference note."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if document:
+            user.verification_document = document
+        if note:
+            user.verification_note = note[:255]
+
+        user.verification_status = "PENDING"
+        user.is_id_verified = False
+        user.save()
+
+        return Response(
+            {
+                "message": "Verification request submitted for admin review.",
+                "verification_status": user.verification_status,
+                "is_id_verified": user.is_id_verified,
+            },
+            status=status.HTTP_200_OK,
+        )

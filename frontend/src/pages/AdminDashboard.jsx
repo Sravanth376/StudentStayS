@@ -5,8 +5,10 @@ import {
   getAdminStats,
   getAdminUsers,
   toggleUserActive,
+  verifyAdminUser,
   deleteAdminUser,
   getAdminProperties,
+  verifyAdminProperty,
   deleteAdminProperty,
   getAdminBookings,
   approveAdminBooking,
@@ -249,6 +251,38 @@ function AdminDashboard() {
     } catch (err) {
       console.error(err);
       showToast("Failed to toggle user status.", "error");
+    }
+  };
+
+  const handleVerifyUser = async (id, statusValue) => {
+    try {
+      const data = await verifyAdminUser(id, statusValue);
+      setUsersList((prev) =>
+        prev.map((u) =>
+          u.id === id
+            ? { ...u, verification_status: data.verification_status, is_id_verified: data.is_id_verified }
+            : u
+        )
+      );
+      showToast(data.message, "success");
+    } catch (err) {
+      console.error(err);
+      showToast("Failed to update user verification.", "error");
+    }
+  };
+
+  const handleVerifyProperty = async (id, statusValue) => {
+    try {
+      const data = await verifyAdminProperty(id, statusValue);
+      setPropertiesList((prev) =>
+        prev.map((p) =>
+          p.id === id ? { ...p, verification_status: data.verification_status } : p
+        )
+      );
+      showToast(data.message, "success");
+    } catch (err) {
+      console.error(err);
+      showToast("Failed to update property verification.", "error");
     }
   };
 
@@ -570,7 +604,7 @@ function AdminDashboard() {
                               day: "numeric",
                             })}
                           </td>
-                          <td className="p-4.5">
+                          <td className="p-4.5 space-x-1">
                             <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase border ${
                               item.is_active
                                 ? "bg-emerald-50 text-emerald-700 border-emerald-100"
@@ -578,8 +612,35 @@ function AdminDashboard() {
                             }`}>
                               {item.is_active ? "Active" : "Disabled"}
                             </span>
+                            <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase border ${
+                              item.verification_status === "VERIFIED"
+                                ? "bg-indigo-50 text-indigo-700 border-indigo-100"
+                                : item.verification_status === "PENDING"
+                                ? "bg-amber-50 text-amber-700 border-amber-100"
+                                : "bg-gray-50 text-gray-500 border-gray-200"
+                            }`}>
+                              {item.verification_status || "UNVERIFIED"}
+                            </span>
                           </td>
-                          <td className="p-4.5 pr-6 text-right space-x-2">
+                          <td className="p-4.5 pr-6 text-right space-x-1">
+                            {item.verification_status !== "VERIFIED" && (
+                              <button
+                                onClick={() => handleVerifyUser(item.id, "VERIFIED")}
+                                className="text-emerald-600 hover:text-emerald-800 p-2 rounded-lg hover:bg-emerald-50 transition-all cursor-pointer"
+                                title="Verify User ID"
+                              >
+                                <FaCheck className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                            {item.verification_status === "PENDING" && (
+                              <button
+                                onClick={() => handleVerifyUser(item.id, "REJECTED")}
+                                className="text-amber-600 hover:text-amber-800 p-2 rounded-lg hover:bg-amber-50 transition-all cursor-pointer"
+                                title="Reject Verification"
+                              >
+                                <FaTimes className="h-3.5 w-3.5" />
+                              </button>
+                            )}
                             <button
                               onClick={() => handleToggleUser(item.id)}
                               className="text-gray-500 hover:text-indigo-650 p-2 rounded-lg hover:bg-indigo-50 transition-all cursor-pointer"
@@ -703,7 +764,7 @@ function AdminDashboard() {
                             <p className="font-extrabold text-indigo-650 text-sm">₹{parseFloat(item.rent).toLocaleString()}</p>
                             <p className="text-gray-455 text-[10px] font-bold mt-0.5">Rooms: {item.available_rooms}</p>
                           </td>
-                          <td className="p-4.5">
+                          <td className="p-4.5 space-x-1">
                             <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase border ${
                               item.is_available && item.available_rooms > 0
                                 ? "bg-emerald-50 text-emerald-700 border-emerald-100"
@@ -711,8 +772,35 @@ function AdminDashboard() {
                             }`}>
                               {item.is_available && item.available_rooms > 0 ? "Available" : "Filled"}
                             </span>
+                            <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase border ${
+                              item.verification_status === "VERIFIED"
+                                ? "bg-indigo-50 text-indigo-700 border-indigo-100"
+                                : item.verification_status === "REJECTED"
+                                ? "bg-rose-50 text-rose-700 border-rose-100"
+                                : "bg-amber-50 text-amber-700 border-amber-100"
+                            }`}>
+                              {item.verification_status || "PENDING"}
+                            </span>
                           </td>
-                          <td className="p-4.5 pr-6 text-right">
+                          <td className="p-4.5 pr-6 text-right space-x-1">
+                            {item.verification_status !== "VERIFIED" && (
+                              <button
+                                onClick={() => handleVerifyProperty(item.id, "VERIFIED")}
+                                className="text-emerald-600 hover:text-emerald-800 p-2 rounded-lg hover:bg-emerald-50 transition-all cursor-pointer"
+                                title="Verify Property"
+                              >
+                                <FaCheck className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                            {item.verification_status !== "REJECTED" && (
+                              <button
+                                onClick={() => handleVerifyProperty(item.id, "REJECTED")}
+                                className="text-amber-600 hover:text-amber-800 p-2 rounded-lg hover:bg-amber-50 transition-all cursor-pointer"
+                                title="Reject Property"
+                              >
+                                <FaTimes className="h-3.5 w-3.5" />
+                              </button>
+                            )}
                             <button
                               onClick={() => handleDeleteProperty(item.id)}
                               className="text-gray-500 hover:text-rose-650 p-2 rounded-lg hover:bg-rose-50 transition-all cursor-pointer"

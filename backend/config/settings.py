@@ -135,9 +135,14 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-STATICFILES_STORAGE = (
-    "whitenoise.storage.CompressedManifestStaticFilesStorage"
-)
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
@@ -173,13 +178,15 @@ SPECTACULAR_SETTINGS = {
 }
 
 # CORS Settings
-import os
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
+    "http://127.0.0.1:5173",
 ]
-production_cors = os.environ.get("PRODUCTION_CORS_ORIGIN")
-if production_cors:
-    CORS_ALLOWED_ORIGINS.append(production_cors)
+production_cors = os.environ.get("PRODUCTION_CORS_ORIGIN", "")
+for origin in production_cors.split(","):
+    cleaned = origin.strip().rstrip("/")
+    if cleaned and cleaned not in CORS_ALLOWED_ORIGINS:
+        CORS_ALLOWED_ORIGINS.append(cleaned)
 
 # Allow cookies/authorization headers
 CORS_ALLOW_CREDENTIALS = True

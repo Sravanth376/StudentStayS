@@ -1,23 +1,39 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { FaCheckCircle, FaExclamationCircle } from "react-icons/fa";
 
 function BookingCard({ property, user, bookingStatus, onBook, bookingLoading }) {
+  const [moveInDate, setMoveInDate] = useState("");
+  const [durationMonths, setDurationMonths] = useState(6);
+  const [notes, setNotes] = useState("");
+
   const isAvailable = property.is_available && property.available_rooms > 0;
   const isOwner = user && user.id === property.owner;
   const isStudent = user && user.role === "student";
 
+  const handleBookSubmit = (e) => {
+    e.preventDefault();
+    onBook({
+      move_in_date: moveInDate || null,
+      duration_months: Number(durationMonths) || 1,
+      notes: notes.trim(),
+    });
+  };
+
   return (
-    <div className="bg-white border border-gray-200 rounded-3xl p-6 shadow-md md:sticky md:top-24 space-y-5">
-      <div className="flex items-baseline justify-between border-b border-gray-100 pb-4">
+    <div className="bg-white dark:bg-card border border-gray-200 dark:border-border rounded-3xl p-6 shadow-md md:sticky md:top-24 space-y-5">
+      <div className="flex items-baseline justify-between border-b border-gray-100 dark:border-border pb-4">
         <div>
-          <span className="text-2xl font-black text-gray-950">₹{parseFloat(property.rent).toLocaleString()}</span>
+          <span className="text-2xl font-black text-gray-950 dark:text-foreground">
+            ₹{parseFloat(property.rent).toLocaleString()}
+          </span>
           <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide"> / month</span>
         </div>
         <span
           className={`px-3 py-1 rounded-full text-xs font-extrabold tracking-wide uppercase ${
             isAvailable
-              ? "bg-emerald-55 text-emerald-700 border border-emerald-100"
-              : "bg-rose-55 text-rose-700 border border-rose-100"
+              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+              : "bg-rose-50 text-rose-700 border border-rose-200"
           }`}
         >
           {isAvailable ? "Available" : "Full"}
@@ -43,22 +59,22 @@ function BookingCard({ property, user, bookingStatus, onBook, bookingLoading }) 
               ) : (
                 <FaExclamationCircle className="text-amber-500 h-5 w-5" />
               )}
-              <span className="text-sm font-bold text-gray-805 uppercase tracking-wide">
+              <span className="text-sm font-bold text-gray-800 uppercase tracking-wide">
                 Booking Status
               </span>
             </div>
             <p
               className={`text-sm font-extrabold px-3 py-1.5 rounded-full inline-block ${
                 bookingStatus === "APPROVED"
-                  ? "bg-emerald-100 text-emerald-750"
+                  ? "bg-emerald-100 text-emerald-700"
                   : bookingStatus === "REJECTED"
-                  ? "bg-rose-100 text-rose-750"
-                  : "bg-amber-100 text-amber-750"
+                  ? "bg-rose-100 text-rose-700"
+                  : "bg-amber-100 text-amber-700"
               }`}
             >
               {bookingStatus}
             </p>
-            <p className="text-[11px] text-gray-450 mt-1 leading-normal">
+            <p className="text-[11px] text-gray-500 mt-1 leading-normal">
               {bookingStatus === "PENDING"
                 ? "The property host has been notified. We will update you here as soon as they respond."
                 : bookingStatus === "APPROVED"
@@ -70,7 +86,7 @@ function BookingCard({ property, user, bookingStatus, onBook, bookingLoading }) 
           <div className="space-y-3">
             <Link
               to="/login"
-              className="block w-full bg-indigo-650 hover:bg-indigo-755 text-white text-center py-3.5 rounded-2xl text-sm font-bold transition-all shadow-sm cursor-pointer"
+              className="block w-full bg-indigo-600 hover:bg-indigo-700 text-white text-center py-3.5 rounded-2xl text-sm font-bold transition-all shadow-sm cursor-pointer"
             >
               Log in to Book
             </Link>
@@ -79,16 +95,56 @@ function BookingCard({ property, user, bookingStatus, onBook, bookingLoading }) 
             </p>
           </div>
         ) : isStudent ? (
-          <button
-            onClick={onBook}
-            disabled={!isAvailable || bookingLoading}
-            className="w-full bg-indigo-600 hover:bg-indigo-755 disabled:bg-gray-150 disabled:text-gray-400 text-white py-3.5 rounded-2xl text-sm font-bold transition-all shadow-sm cursor-pointer disabled:cursor-not-allowed"
-          >
-            {bookingLoading ? "Processing Request..." : "Book Now"}
-          </button>
+          <form onSubmit={handleBookSubmit} className="space-y-3">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-gray-500 mb-1">
+                  Move-in Date
+                </label>
+                <input
+                  type="date"
+                  value={moveInDate}
+                  onChange={(e) => setMoveInDate(e.target.value)}
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-800 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-gray-500 mb-1">
+                  Stay (Months)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={36}
+                  value={durationMonths}
+                  onChange={(e) => setDurationMonths(e.target.value)}
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-800 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-gray-500 mb-1">
+                Note to Host (Optional)
+              </label>
+              <textarea
+                rows={2}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="College year, room preference..."
+                className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={!isAvailable || bookingLoading}
+              className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-200 disabled:text-gray-400 text-white py-3.5 rounded-2xl text-sm font-bold transition-all shadow-sm cursor-pointer disabled:cursor-not-allowed"
+            >
+              {bookingLoading ? "Processing Request..." : "Request to Book"}
+            </button>
+          </form>
         ) : (
-          <div className="bg-gray-50 border border-gray-250 rounded-2xl p-4 text-center">
-            <p className="text-xs font-semibold text-gray-505">
+          <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-center">
+            <p className="text-xs font-semibold text-gray-500">
               Only Student accounts can request bookings.
             </p>
           </div>

@@ -18,6 +18,12 @@ export const toggleUserActive = async (id) => {
   return response.data;
 };
 
+// Verify or reject a user ID
+export const verifyAdminUser = async (id, status = "VERIFIED", notes = "") => {
+  const response = await api.post(`/admin/users/${id}/verify/`, { status, notes });
+  return response.data;
+};
+
 // Delete a user
 export const deleteAdminUser = async (id) => {
   const response = await api.delete(`/admin/users/${id}/`);
@@ -33,6 +39,12 @@ export const getAdminProperties = async (params = {}) => {
 // Delete a property
 export const deleteAdminProperty = async (id) => {
   const response = await api.delete(`/admin/properties/${id}/`);
+  return response.data;
+};
+
+// Verify or reject a property listing
+export const verifyAdminProperty = async (id, status = "VERIFIED", notes = "") => {
+  const response = await api.post(`/admin/properties/${id}/verify/`, { status, notes });
   return response.data;
 };
 

@@ -36,3 +36,13 @@ export const uploadAvatar = async (avatarFile) => {
   });
   return response.data;
 };
+
+// Submit identity verification document or ID note
+export const requestVerification = async (formData) => {
+  const response = await api.post("/accounts/verify-request/", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+  return response.data;
+};

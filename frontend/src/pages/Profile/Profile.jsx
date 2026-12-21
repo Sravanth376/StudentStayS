@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { getUserProfile } from "@/services/profileService";
+import { getUserProfile, requestVerification } from "@/services/profileService";
 import StudentProfileView from "@/components/profile/StudentProfileView";
 import OwnerProfileView from "@/components/profile/OwnerProfileView";
 import AdminProfileView from "@/components/profile/AdminProfileView";
@@ -12,6 +12,40 @@ function Profile() {
   const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
+  const [verifyNote, setVerifyNote] = useState("");
+  const [verifyFile, setVerifyFile] = useState(null);
+  const [verifying, setVerifying] = useState(false);
+
+  const handleSubmitVerification = async (e) => {
+    e.preventDefault();
+    if (!verifyNote.trim() && !verifyFile) return;
+    try {
+      setVerifying(true);
+      const fd = new FormData();
+      if (verifyNote.trim()) fd.append("verification_note", verifyNote.trim());
+      if (verifyFile) fd.append("verification_document", verifyFile);
+      const res = await requestVerification(fd);
+      setProfileData((prev) =>
+        prev
+          ? {
+              ...prev,
+              verification_status: res.verification_status,
+              is_id_verified: res.is_id_verified,
+            }
+          : prev
+      );
+      setVerifyNote("");
+      setVerifyFile(null);
+      setToast({ message: res.message || "Verification submitted!", type: "success" });
+    } catch (err) {
+      setToast({
+        message: err.response?.data?.error || "Failed to submit verification.",
+        type: "error",
+      });
+    } finally {
+      setVerifying(false);
+    }
+  };
 
   const fetchProfileDetails = async () => {
     try {
@@ -92,6 +126,68 @@ function Profile() {
 
       {/* Render layout component */}
       {renderProfileLayout()}
+
+      {/* Identity Verification Section */}
+      {!isAdmin && !isSuperuser && profileData && (
+        <div className="mt-8 rounded-3xl border border-gray-200 dark:border-border bg-white dark:bg-card p-6 shadow-xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-extrabold text-gray-900 dark:text-foreground">
+                Identity Verification
+              </h2>
+              <p className="text-xs text-gray-500">
+                Verify your student or host ID to unlock a verified trust badge on reviews and listings.
+              </p>
+            </div>
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase ${
+                profileData.verification_status === "VERIFIED"
+                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                  : profileData.verification_status === "PENDING"
+                  ? "bg-amber-50 text-amber-700 border border-amber-200"
+                  : "bg-gray-100 text-gray-600 border border-gray-200"
+              }`}
+            >
+              {profileData.verification_status || "UNVERIFIED"}
+            </span>
+          </div>
+
+          {profileData.verification_status !== "VERIFIED" && (
+            <form onSubmit={handleSubmitVerification} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-gray-500 mb-1">
+                  College / Govt ID Number or Note
+                </label>
+                <input
+                  type="text"
+                  value={verifyNote}
+                  onChange={(e) => setVerifyNote(e.target.value)}
+                  placeholder="e.g. SRKR Roll No / Aadhaar last 4"
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-gray-500 mb-1">
+                  ID Document Image (Optional)
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setVerifyFile(e.target.files?.[0] || null)}
+                  className="w-full rounded-xl border border-gray-200 px-3 py-1.5 text-xs"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={verifying}
+                className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white font-bold text-xs px-5 py-2.5 rounded-xl cursor-pointer"
+              >
+                {verifying ? "Submitting..." : "Submit for Verification"}
+              </button>
+            </form>
+          )}
+        </div>
+      )}
 
       {toast && (
         <Toast

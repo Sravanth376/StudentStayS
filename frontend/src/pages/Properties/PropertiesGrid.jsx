@@ -43,6 +43,16 @@ function PropertiesGrid({ searchParams, onReset }) {
         apiFilters.gender = searchParams.gender.toUpperCase();
       }
       if (searchParams.max_rent) apiFilters.max_rent = searchParams.max_rent;
+      if (searchParams.verified) apiFilters.verified = searchParams.verified;
+      if (searchParams.max_distance_km) apiFilters.max_distance_km = searchParams.max_distance_km;
+      if (searchParams.ordering) apiFilters.ordering = searchParams.ordering;
+      if (Array.isArray(searchParams.amenities) && searchParams.amenities.length > 0) {
+        apiFilters.amenities = searchParams.amenities.join(",");
+      }
+      if (searchParams.lat && searchParams.lng) {
+        apiFilters.lat = searchParams.lat;
+        apiFilters.lng = searchParams.lng;
+      }
 
       const data = await getProperties(apiFilters);
       

@@ -125,8 +125,84 @@ function PropertyForm({
         </div>
       </div>
 
-      {/* Coordinates (Optional) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Amenities Checkboxes & House Rules */}
+      <div>
+        <label className="block text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 pl-1">
+          Amenities
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {[
+            { key: "wifi", label: "WiFi" },
+            { key: "ac", label: "AC" },
+            { key: "meals", label: "Meals / Mess" },
+            { key: "laundry", label: "Laundry" },
+            { key: "cctv", label: "CCTV" },
+            { key: "security", label: "24/7 Security" },
+            { key: "parking", label: "Parking" },
+            { key: "power_backup", label: "Power Backup" },
+            { key: "study_room", label: "Study Area" },
+            { key: "tv", label: "Common TV" },
+          ].map((item) => {
+            const selected = (formData.amenities || []).includes(item.key);
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => {
+                  const current = Array.isArray(formData.amenities) ? formData.amenities : [];
+                  const next = selected
+                    ? current.filter((a) => a !== item.key)
+                    : [...current, item.key];
+                  onChange({ target: { name: "amenities", value: next } });
+                }}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold border transition cursor-pointer ${
+                  selected
+                    ? "bg-indigo-600 text-white border-indigo-600"
+                    : "bg-card text-foreground border-border hover:border-indigo-400"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 pl-1">
+          House Rules (Optional)
+        </label>
+        <textarea
+          name="house_rules"
+          value={formData.house_rules || ""}
+          onChange={onChange}
+          rows={2}
+          className="w-full rounded-xl border border-border bg-card text-foreground px-4 py-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all placeholder-slate-400"
+          placeholder="e.g. Gate closes at 10:30 PM, visitors allowed in lounge..."
+        />
+      </div>
+
+      {/* Coordinates (Optional) + GPS helper */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider pl-1">
+            Map Coordinates (Optional)
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (!navigator.geolocation) return;
+              navigator.geolocation.getCurrentPosition((pos) => {
+                onChange({ target: { name: "latitude", value: pos.coords.latitude.toFixed(6) } });
+                onChange({ target: { name: "longitude", value: pos.coords.longitude.toFixed(6) } });
+              });
+            }}
+            className="text-xs font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+          >
+            Use My Current GPS
+          </button>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
           <label className="block text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 pl-1">Latitude (Optional)</label>
           <input
@@ -151,6 +227,7 @@ function PropertyForm({
             placeholder="e.g. 81.5212"
           />
         </div>
+      </div>
       </div>
 
       {/* Image File Selector & Preview */}

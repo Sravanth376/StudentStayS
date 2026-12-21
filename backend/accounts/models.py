@@ -47,6 +47,27 @@ class User(AbstractUser):
         default="student",
     )
 
+    VERIFICATION_STATUS_CHOICES = [
+        ("UNVERIFIED", "Unverified"),
+        ("PENDING", "Pending"),
+        ("VERIFIED", "Verified"),
+        ("REJECTED", "Rejected"),
+    ]
+
+    is_email_verified = models.BooleanField(default=False)
+    is_id_verified = models.BooleanField(default=False)
+    verification_status = models.CharField(
+        max_length=20,
+        choices=VERIFICATION_STATUS_CHOICES,
+        default="UNVERIFIED",
+    )
+    verification_document = models.ImageField(
+        upload_to="verifications/",
+        blank=True,
+        null=True,
+    )
+    verification_note = models.CharField(max_length=255, blank=True)
+
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
 

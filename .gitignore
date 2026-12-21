@@ -106,3 +106,4 @@ pytest_cache/
 .ruff_cache/
 *.log
 logs/
+.neon

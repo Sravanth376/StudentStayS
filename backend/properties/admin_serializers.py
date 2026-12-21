@@ -15,6 +15,9 @@ class AdminUserSerializer(serializers.ModelSerializer):
             "phone",
             "role",
             "is_active",
+            "is_id_verified",
+            "verification_status",
+            "verification_note",
             "date_joined",
         ]
         read_only_fields = ["id", "date_joined"]
@@ -41,6 +44,9 @@ class AdminPropertySerializer(serializers.ModelSerializer):
             "owner",
             "owner_email",
             "owner_name",
+            "verification_status",
+            "verified_at",
+            "verification_notes",
             "booking_count",
             "created_at",
         ]
@@ -83,6 +89,7 @@ class AdminReviewSerializer(serializers.ModelSerializer):
             "user",
             "user_email",
             "rating",
+            "is_verified_stay",
             "comment",
             "created_at",
         ]

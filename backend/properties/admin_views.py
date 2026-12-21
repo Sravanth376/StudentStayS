@@ -141,6 +141,45 @@ class AdminUserToggleActiveAPIView(APIView):
         }, status=status.HTTP_200_OK)
 
 
+class AdminUserVerifyAPIView(APIView):
+    permission_classes = [IsPlatformAdmin]
+
+    def post(self, request, pk):
+        user = generics.get_object_or_404(User, pk=pk)
+        new_status = (request.data.get("status") or "VERIFIED").upper()
+        notes = (request.data.get("notes") or "").strip()
+
+        if new_status not in ("VERIFIED", "REJECTED", "PENDING", "UNVERIFIED"):
+            return Response(
+                {"error": "Invalid verification status."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user.verification_status = new_status
+        user.is_id_verified = new_status == "VERIFIED"
+        if notes:
+            user.verification_note = notes[:255]
+        user.save()
+
+        log_administrative_action(
+            user=request.user,
+            object_id=user.id,
+            object_repr=f"User verification {new_status}: {user.email}",
+            action_flag=ACTION_CHANGE,
+            change_message=f"Set user verification status to {new_status}",
+        )
+
+        return Response(
+            {
+                "id": user.id,
+                "verification_status": user.verification_status,
+                "is_id_verified": user.is_id_verified,
+                "message": f"User verification set to {new_status}.",
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 class AdminPropertyListAPIView(generics.ListAPIView):
     serializer_class = AdminPropertySerializer
     permission_classes = [IsPlatformAdmin]
@@ -179,6 +218,50 @@ class AdminPropertyDetailAPIView(generics.DestroyAPIView):
             change_message=f"Removed property listing. Owner: {instance.owner.email}"
         )
         instance.delete()
+
+
+class AdminPropertyVerifyAPIView(APIView):
+    permission_classes = [IsPlatformAdmin]
+
+    def post(self, request, pk):
+        prop = generics.get_object_or_404(Property, pk=pk)
+        new_status = (request.data.get("status") or "VERIFIED").upper()
+        notes = (request.data.get("notes") or "").strip()
+
+        if new_status not in ("VERIFIED", "REJECTED", "PENDING"):
+            return Response(
+                {"error": "Invalid verification status. Use VERIFIED, REJECTED, or PENDING."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        prop.verification_status = new_status
+        prop.verification_notes = notes
+        if new_status == "VERIFIED":
+            prop.verified_at = timezone.now()
+            prop.verified_by = request.user
+        else:
+            prop.verified_at = None
+            prop.verified_by = None
+        prop.save()
+
+        log_administrative_action(
+            user=request.user,
+            object_id=prop.id,
+            object_repr=f"Property {new_status}: {prop.title}",
+            action_flag=ACTION_CHANGE,
+            change_message=f"Set property verification status to {new_status}. Notes: {notes}",
+        )
+
+        return Response(
+            {
+                "id": prop.id,
+                "verification_status": prop.verification_status,
+                "verified_at": prop.verified_at,
+                "verification_notes": prop.verification_notes,
+                "message": f"Property marked as {new_status}.",
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 class AdminBookingListAPIView(generics.ListAPIView):

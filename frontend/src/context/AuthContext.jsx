@@ -4,6 +4,13 @@ import { saveTokens, logout as clearTokens, getAccessToken } from "@/services/to
 
 const AuthContext = createContext(null);
 
+const DEMO_OWNER_CREDENTIALS = {
+  email: "owner@demo.local",
+  password: "demo123",
+};
+
+const DEMO_OWNER_STORAGE_KEY = "studentstay_demo_owner";
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -31,6 +38,34 @@ export function AuthProvider({ children }) {
   };
 
   const login = async (email, password) => {
+    const normalizedEmail = (email || "").trim().toLowerCase();
+
+    // Temporary demo fallback for the project review window while the Render DB is suspended.
+    // Keep the original API-based login flow as a comment below for quick restoration later.
+    if (normalizedEmail === DEMO_OWNER_CREDENTIALS.email && password === DEMO_OWNER_CREDENTIALS.password) {
+      const demoUser = {
+        id: 999,
+        email: DEMO_OWNER_CREDENTIALS.email,
+        role: "owner",
+        first_name: "Demo",
+        last_name: "Owner",
+        phone: "+91 98765 43210",
+        is_superuser: false,
+        is_staff: false,
+      };
+
+      localStorage.setItem(DEMO_OWNER_STORAGE_KEY, JSON.stringify(demoUser));
+      setUser(demoUser);
+      return demoUser;
+    }
+
+    // Original login code retained for restoration:
+    // const data = await loginUser(email, password);
+    // saveTokens(data.access, data.refresh);
+    // const profile = await getCurrentUserProfile();
+    // setUser(profile);
+    // return profile;
+
     const data = await loginUser(email, password);
     saveTokens(data.access, data.refresh);
     const profile = await getCurrentUserProfile();
@@ -40,11 +75,24 @@ export function AuthProvider({ children }) {
 
   const logout = () => {
     clearTokens();
+    localStorage.removeItem(DEMO_OWNER_STORAGE_KEY);
     setUser(null);
   };
 
   useEffect(() => {
     const initializeAuth = async () => {
+      const demoOwnerSession = localStorage.getItem(DEMO_OWNER_STORAGE_KEY);
+      if (demoOwnerSession) {
+        try {
+          setUser(JSON.parse(demoOwnerSession));
+        } catch (error) {
+          console.error("Failed to restore demo owner session:", error);
+          localStorage.removeItem(DEMO_OWNER_STORAGE_KEY);
+        }
+        setLoading(false);
+        return;
+      }
+
       const token = getAccessToken();
       if (token) {
         try {

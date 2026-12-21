@@ -7,8 +7,25 @@ export const getProperties = async (filters = {}) => {
   return response.data;
 };
 
-export const getPropertyById = async (id) => {
-  const response = await api.get(`/properties/${id}/`);
+export const getPropertyById = async (id, params = {}) => {
+  const response = await api.get(`/properties/${id}/`, { params });
+  return response.data;
+};
+
+export const getCampuses = async () => {
+  const response = await api.get("/properties/campuses/");
+  return response.data;
+};
+
+export const uploadPropertyImages = async (propertyId, formData) => {
+  const response = await api.post(`/properties/${propertyId}/images/`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return response.data;
+};
+
+export const deletePropertyImage = async (imageId) => {
+  const response = await api.delete(`/properties/images/${imageId}/`);
   return response.data;
 };
 
@@ -63,8 +80,8 @@ export const updateProperty = async (id, formData) => {
 };
 
 // Bookings
-export const bookProperty = async (propertyId) => {
-  const response = await api.post(`/properties/${propertyId}/book/`);
+export const bookProperty = async (propertyId, payload = {}) => {
+  const response = await api.post(`/properties/${propertyId}/book/`, payload);
   return response.data;
 };
 
@@ -102,6 +119,18 @@ export const getPropertyReviews = async (propertyId) => {
 
 export const createReview = async (propertyId, reviewData) => {
   const response = await api.post(`/properties/${propertyId}/reviews/`, reviewData);
+  return response.data;
+};
+
+export const updateReview = async (reviewId, reviewData) => {
+  const response = await api.patch(`/properties/reviews/${reviewId}/`, reviewData);
+  return response.data;
+};
+
+export const replyToReview = async (reviewId, ownerReply) => {
+  const response = await api.post(`/properties/reviews/${reviewId}/reply/`, {
+    owner_reply: ownerReply,
+  });
   return response.data;
 };
 

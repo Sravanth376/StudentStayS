@@ -53,9 +53,14 @@ function ListingCard({ property, isSaved, onToggleSaved }) {
           <CustomImagePlaceholder />
         )}
 
-        <div className="absolute top-3.5 left-3.5 flex items-center gap-1.5 z-10">
+        <div className="absolute top-3.5 left-3.5 flex flex-wrap items-center gap-1.5 z-10">
           <PropertyBadge text={property.property_type} variant="info" />
-          <PropertyBadge text="Verified" variant="success" />
+          {property.verification_status === "VERIFIED" && (
+            <PropertyBadge text="Verified" variant="success" />
+          )}
+          {property.owner_is_top_host && (
+            <PropertyBadge text="Top Host" variant="warning" />
+          )}
         </div>
 
         <button

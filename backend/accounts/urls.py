@@ -8,6 +8,7 @@ from .views import (
     UserDetailedProfileAPIView,
     ChangePasswordAPIView,
     UploadAvatarAPIView,
+    RequestVerificationAPIView,
 )
 
 urlpatterns = [
@@ -24,4 +25,6 @@ urlpatterns = [
     path("change-password/", ChangePasswordAPIView.as_view(), name="change-password"),
 
     path("upload-avatar/", UploadAvatarAPIView.as_view(), name="upload-avatar"),
+
+    path("verify-request/", RequestVerificationAPIView.as_view(), name="verify-request"),
 ]

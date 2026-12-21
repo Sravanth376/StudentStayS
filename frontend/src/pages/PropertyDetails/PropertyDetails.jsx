@@ -7,6 +7,8 @@ import {
   getMyBookings,
   getPropertyReviews,
   createReview,
+  updateReview,
+  replyToReview,
   deleteReview,
   addToFavorites,
   removeFromFavorites,
@@ -165,14 +167,14 @@ function PropertyDetails() {
     fetchMainProperty();
   }, [fetchMainProperty]);
 
-  const handleBook = async () => {
+  const handleBook = async (bookingPayload = {}) => {
     if (!user) {
       navigate("/login");
       return;
     }
     setBookingLoading(true);
     try {
-      await bookProperty(id);
+      await bookProperty(id, bookingPayload);
       setBookingStatus("PENDING");
       showToast("Booking application submitted successfully!", "success");
     } catch (err) {
@@ -208,8 +210,12 @@ function PropertyDetails() {
   const handleAddReview = async (reviewPayload) => {
     try {
       await createReview(id, reviewPayload);
-      const reviewList = await getPropertyReviews(id);
+      const [reviewList, refreshedProperty] = await Promise.all([
+        getPropertyReviews(id),
+        getPropertyById(id),
+      ]);
       setReviews(reviewList.results || []);
+      setProperty(refreshedProperty);
       showToast("Review submitted successfully!", "success");
     } catch (err) {
       console.error(err);
@@ -218,10 +224,39 @@ function PropertyDetails() {
     }
   };
 
+  const handleUpdateReview = async (reviewId, reviewPayload) => {
+    try {
+      await updateReview(reviewId, reviewPayload);
+      const [reviewList, refreshedProperty] = await Promise.all([
+        getPropertyReviews(id),
+        getPropertyById(id),
+      ]);
+      setReviews(reviewList.results || []);
+      setProperty(refreshedProperty);
+      showToast("Review updated!", "success");
+    } catch (err) {
+      console.error(err);
+      showToast("Failed to update review.", "error");
+    }
+  };
+
+  const handleReplyReview = async (reviewId, replyText) => {
+    try {
+      const updated = await replyToReview(reviewId, replyText);
+      setReviews((prev) => prev.map((r) => (r.id === reviewId ? updated : r)));
+      showToast("Host reply posted!", "success");
+    } catch (err) {
+      console.error(err);
+      showToast("Failed to post reply.", "error");
+    }
+  };
+
   const handleDeleteReview = async (reviewId) => {
     try {
       await deleteReview(reviewId);
       setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+      const refreshedProperty = await getPropertyById(id);
+      setProperty(refreshedProperty);
       showToast("Review deleted.", "success");
     } catch (err) {
       console.error(err);
@@ -252,17 +287,9 @@ function PropertyDetails() {
   
   // Consolidate host visual details by appending secure contact fields if retrieved
   const hostData = {
-    owner_name: property.owner_name,
+    ...property,
     owner_email: ownerContact?.owner_email,
     owner_phone: ownerContact?.owner_phone,
-    property_type: property.property_type,
-    gender: property.gender,
-    title: property.title,
-    address: property.address,
-    city: property.city,
-    available_rooms: property.available_rooms,
-    distance: property.distance,
-    created_at: property.created_at,
   };
   const showContactInfo = isOwner || !!ownerContact;
 
@@ -295,14 +322,20 @@ function PropertyDetails() {
       </div>
 
       {/* Hero Gallery */}
-      <ImageGallery title={property.title} image={property.image} />
+      <ImageGallery title={property.title} image={property.image} images={property.images} />
 
       {/* Layout Columns */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="md:col-span-2 space-y-8">
           <PropertyInfo property={hostData} showContactInfo={showContactInfo} />
-          <AmenitiesSection />
-          <MapSection lat={property.latitude} lng={property.longitude} />
+          <AmenitiesSection amenities={property.amenities} />
+          <MapSection
+            lat={property.latitude}
+            lng={property.longitude}
+            distance={property.distance}
+            walkMinutes={property.walk_minutes}
+            bikeMinutes={property.bike_minutes}
+          />
         </div>
         <div className="relative">
           <BookingCard
@@ -319,9 +352,13 @@ function PropertyDetails() {
       <ReviewSection
         propertyId={id}
         user={user}
+        isOwner={isOwner}
         reviews={reviews}
+        ratingBreakdown={property.rating_breakdown}
         onSubmitReview={handleAddReview}
+        onUpdateReview={handleUpdateReview}
         onDeleteReview={handleDeleteReview}
+        onReplyReview={handleReplyReview}
         loading={loadingReviews}
       />
 

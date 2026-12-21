@@ -16,6 +16,11 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             "role",
         ]
 
+    def validate_role(self, value):
+        if value not in ("student", "owner"):
+            raise serializers.ValidationError("Role must be either 'student' or 'owner'.")
+        return value
+
     def validate_email(self, value):
         normalized_email = value.strip().lower()
         if User.objects.filter(email__iexact=normalized_email).exists():
@@ -115,6 +120,10 @@ class UserDetailedProfileSerializer(serializers.ModelSerializer):
             "is_superuser",
             "is_staff",
             "is_active",
+            "is_email_verified",
+            "is_id_verified",
+            "verification_status",
+            "verification_note",
             "profile",
             "role_metadata",
         ]
@@ -127,6 +136,10 @@ class UserDetailedProfileSerializer(serializers.ModelSerializer):
             "is_superuser",
             "is_staff",
             "is_active",
+            "is_email_verified",
+            "is_id_verified",
+            "verification_status",
+            "verification_note",
             "role_metadata",
         ]
 

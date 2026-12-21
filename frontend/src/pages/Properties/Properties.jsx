@@ -10,6 +10,12 @@ function Properties() {
     property_type: "",
     gender: "",
     max_rent: "",
+    verified: "",
+    max_distance_km: "",
+    ordering: "",
+    amenities: [],
+    lat: "",
+    lng: "",
   });
   
   const [searchParams, setSearchParams] = useState({});
@@ -24,6 +30,12 @@ function Properties() {
       property_type: "",
       gender: "",
       max_rent: "",
+      verified: "",
+      max_distance_km: "",
+      ordering: "",
+      amenities: [],
+      lat: "",
+      lng: "",
     };
     setFilters(emptyFilters);
     setSearchParams(emptyFilters);

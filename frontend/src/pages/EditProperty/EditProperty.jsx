@@ -20,6 +20,8 @@ function EditProperty() {
     available_rooms: "",
     latitude: "",
     longitude: "",
+    amenities: [],
+    house_rules: "",
   });
 
   const [imageFile, setImageFile] = useState(null);
@@ -56,6 +58,8 @@ function EditProperty() {
           available_rooms: data.available_rooms || "",
           latitude: data.latitude || "",
           longitude: data.longitude || "",
+          amenities: Array.isArray(data.amenities) ? data.amenities : [],
+          house_rules: data.house_rules || "",
         });
         if (data.image) {
           setImagePreview(data.image);
@@ -97,6 +101,10 @@ function EditProperty() {
       Object.keys(formData).forEach((key) => {
         // Exclude empty coordinate inputs to avoid validation errors
         if ((key === "latitude" || key === "longitude") && formData[key] === "") {
+          return;
+        }
+        if (key === "amenities") {
+          data.append("amenities", JSON.stringify(formData.amenities || []));
           return;
         }
         data.append(key, formData[key]);
